@@ -96,26 +96,24 @@ def Handlinginput(Input, InputCheck):
 						print(Fore.YELLOW + '[!] Fingerprint cannot be empty')
 						continue
 
-						print(Fore.YELLOW + "[!] Fetching server certificate fingerprint...")
-						GET_TLS = subprocess.run(["torsocks", "openssl", "s_client", "-connect", f"{TakeOnionToken}:443"],input="",capture_output=True,text=True)
-						GET_CERT = subprocess.run(["openssl", "x509", "-noout", "-fingerprint", "-sha256"],input=GET_TLS.stdout,capture_output=True,text=True)
+					print(Fore.YELLOW + "[!] Fetching server certificate fingerprint...")
+					GET_TLS = subprocess.run(["torsocks", "openssl", "s_client", "-connect", f"{TakeOnionToken}:443"],input="",capture_output=True,text=True)
+					GET_CERT = subprocess.run(["openssl", "x509", "-noout", "-fingerprint", "-sha256"],input=GET_TLS.stdout,capture_output=True,text=True)
 
-						if GET_CERT.returncode != 0 or "=" not in GET_CERT.stdout:
-							print(Fore.RED + "[x] Failed to retrieve server certificate fingerprint")
-							sys.exit()
+					if GET_CERT.returncode != 0 or "=" not in GET_CERT.stdout:
+						print(Fore.RED + "[x] Failed to retrieve server certificate fingerprint")
+						sys.exit()
 
-						actual_fp = GET_CERT.stdout.strip().split("=", 1)[1].strip().upper()
-						clean_expected = expected_fp.replace(":", "").strip()
-						clean_actual = actual_fp.replace(":", "").strip()
+					actual_fp = GET_CERT.stdout.strip().split("=", 1)[1].strip().upper()
+					clean_expected = expected_fp.replace(":", "").strip()
+					clean_actual = actual_fp.replace(":", "").strip()
 
-						if clean_actual != clean_expected:
-							print(Fore.RED + "[x] Fingerprint mismatch! Connection aborted.")
-							print(Fore.YELLOW + f"[!] Expected: {expected_fp}")
-							print(Fore.YELLOW + f"[!] Actual:   {actual_fp}")
-							sys.exit()
-						print(Fore.GREEN + "[*] Fingerprint verified successfully!")
-						break
-
+					if clean_actual != clean_expected:
+						print(Fore.RED + "[x] Fingerprint mismatch! Connection aborted.")
+						print(Fore.YELLOW + f"[!] Expected: {expected_fp}")
+						print(Fore.YELLOW + f"[!] Actual:   {actual_fp}")
+						sys.exit()
+					print(Fore.GREEN + "[*] Fingerprint verified successfully!")
 					break
 				elif QuestionForOnionCert in ('n', 'no'):
 					break
