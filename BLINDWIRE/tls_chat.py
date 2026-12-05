@@ -85,35 +85,16 @@ def Handlinginput(Input, InputCheck):
 			elif not TakeOnionToken.endswith(".onion"):
 				print(Fore.YELLOW + "[x] Invalid .onion address")
 				continue
-			
-			expected_fp = None		
-		
+
+			expected_fp = None
+
 			while True:
 				QuestionForOnionCert = input(Fore.MAGENTA + '[?] Do you want to verify the certificate? (y/n) >> ').strip().lower()
 				if QuestionForOnionCert in ('y', 'yes'):
-					expected_fp = input(Fore.MAGENTA + 'Enter server SHA-256 fingerprint >> ').strip().upper()
+					expected_fp = input(Fore.MAGENTA + 'Enter server SHA-256 fingerprint >> ').strip().upper().replace(":", "")
 					if not expected_fp:
 						print(Fore.YELLOW + '[!] Fingerprint cannot be empty')
 						continue
-
-					print(Fore.YELLOW + "[!] Fetching server certificate fingerprint...")
-					GET_TLS = subprocess.run(["torsocks", "openssl", "s_client", "-connect", f"{TakeOnionToken}:443"],input="",capture_output=True,text=True)
-					GET_CERT = subprocess.run(["openssl", "x509", "-noout", "-fingerprint", "-sha256"],input=GET_TLS.stdout,capture_output=True,text=True)
-
-					if GET_CERT.returncode != 0 or "=" not in GET_CERT.stdout:
-						print(Fore.RED + "[x] Failed to retrieve server certificate fingerprint")
-						sys.exit()
-
-					actual_fp = GET_CERT.stdout.strip().split("=", 1)[1].strip().upper()
-					clean_expected = expected_fp.replace(":", "").strip()
-					clean_actual = actual_fp.replace(":", "").strip()
-
-					if clean_actual != clean_expected:
-						print(Fore.RED + "[x] Fingerprint mismatch! Connection aborted.")
-						print(Fore.YELLOW + f"[!] Expected: {expected_fp}")
-						print(Fore.YELLOW + f"[!] Actual:   {actual_fp}")
-						sys.exit()
-					print(Fore.GREEN + "[*] Fingerprint verified successfully!")
 					break
 				elif QuestionForOnionCert in ('n', 'no'):
 					break
@@ -123,7 +104,43 @@ def Handlinginput(Input, InputCheck):
 
 			print(Fore.GREEN + "[*] Trying Connect To The Server")
 			print(Fore.YELLOW + "[!] Please Wait")
-			ClientStatus = subprocess.Popen(["torsocks","openssl","s_client","-connect",f"{TakeOnionToken}:443",'-quiet'], stderr=subprocess.DEVNULL)
+
+			if expected_fp:
+				ClientStatus = subprocess.Popen(["torsocks","stdbuf","-oL","openssl","s_client","-connect",f"{TakeOnionToken}:443","-ign_eof"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+
+
+				cert = ""
+				for line in ClientStatus.stdout:
+					if cert or "-----BEGIN CERTIFICATE-----" in line:
+						cert += line
+					if "-----END CERTIFICATE-----" in line:
+						break
+
+				if not cert:
+					print(Fore.RED + "[x] Failed to retrieve server certificate")
+					ClientStatus.terminate()
+					continue
+
+				GET_CERT = subprocess.run(["openssl", "x509", "-noout", "-fingerprint", "-sha256"], input=cert, capture_output=True, text=True)
+
+				if GET_CERT.returncode != 0 or "=" not in GET_CERT.stdout:
+					print(Fore.RED + "[x] Failed to retrieve server certificate fingerprint")
+					ClientStatus.terminate()
+					sys.exit()
+
+				actual_fp = GET_CERT.stdout.strip().split("=", 1)[1].strip().upper()
+				clean_actual = actual_fp.replace(":", "")
+
+				if clean_actual != expected_fp:
+					print(Fore.RED + "[x] Fingerprint mismatch! Connection aborted.")
+					print(Fore.YELLOW + f"[!] Expected: {expected_fp}")
+					print(Fore.YELLOW + f"[!] Actual:   {actual_fp}")
+					ClientStatus.terminate()
+					sys.exit()
+				print(Fore.GREEN + "[*] Fingerprint verified successfully!")
+			else:
+				ClientStatus = subprocess.Popen(["torsocks","openssl","s_client","-connect",f"{TakeOnionToken}:443",'-quiet'], stderr=subprocess.DEVNULL)
+
 			time.sleep(5)
 
 			if ClientStatus.poll() is None:
@@ -131,6 +148,18 @@ def Handlinginput(Input, InputCheck):
 				print(Fore.YELLOW + "[!] Press Ctrl+C to stop the connection and exit")
 				print('\n')
 				try:
+					if expected_fp:
+						hide = False
+						for line in ClientStatus.stdout:
+							if line.startswith("subject=") or line.startswith("Post-Handshake New Session Ticket"):
+								hide = True
+							if line.strip() == "read R BLOCK":
+								hide = False
+								continue
+							if line.strip() == "---":
+								continue
+							if not hide:
+								print(line, end="")
 					ClientStatus.wait()
 
 				except KeyboardInterrupt:
@@ -140,7 +169,7 @@ def Handlinginput(Input, InputCheck):
 					print(Fore.GREEN + "[*] OK")
 					print(Fore.YELLOW + "\n[^] Stopping Tor Service...")
 					StopTorStatus = subprocess.run(["service", "tor", "stop"], capture_output=True)
-					
+
 					if StopTorStatus.returncode == 0:
 						print(Fore.GREEN + "[*] OK")
 						sys.exit()
@@ -158,6 +187,4 @@ def Handlinginput(Input, InputCheck):
 		os.system('clear')
 		print(Fore.RED + '[x] Incorrect Number')
 		return True
-
-
 
