@@ -1,12 +1,23 @@
 # BLINDWIRE
 
+> **Zero-trust, anonymous P2P CLI messaging over Tor v3 Hidden Services & OpenSSL TLS.**
+
+
+
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#prerequisites)
+[![Tor](https://img.shields.io/badge/Tor-v3%20Onion%20Service-7D4698?style=flat-square&logo=tor-project&logoColor=white)](#core-architecture--security-design)
+[![TLS](https://img.shields.io/badge/Encryption-OpenSSL%20TLS-721412?style=flat-square&logo=openssl&logoColor=white)](#core-architecture--security-design)
+[![License](https://img.shields.io/badge/Status-Research%20%26%20Educational-2ea44f?style=flat-square)](#legal-disclaimer--liability-waiver)
+
 **BLINDWIRE** is an anonymous, end-to-end encrypted peer-to-peer CLI communication tool engineered over **Tor Hidden Services (v3 Onion Services)** and **TLS (OpenSSL)**. It eliminates central servers, user accounts, metadata logging, and IP exposure—requiring out-of-band **SHA-256 certificate fingerprint pinning** to defeat Man-in-the-Middle (MITM) attacks on the Tor network.
 
 ---
 
-## Demo Video
+## Demo
 
-![Demo](https://github.com/alpha-bet-404/BLINDWIRE/blob/main/Demo/Demo.gif)
+<p align="center">
+  <img src="https://github.com/alpha-bet-404/BLINDWIRE/blob/main/Demo/Demo.gif?raw=true" alt="BLINDWIRE Demo" width="850" />
+</p>
 
 ---
 
@@ -77,4 +88,4 @@ sudo python3 main.py
 
 - **Educational & Authorized Use Only:** BLINDWIRE is designed and released strictly for educational, cybersecurity research, privacy study, and authorized testing purposes.
 - **No Liability:** The author (**ALPHA-BET**) assumes **zero responsibility or legal liability** for any misuse, unlawful activity, unauthorized access, data loss, or direct/indirect damages resulting from the use or inability to use this software.
-- **User Responsibility:** By downloading, running, or modifying this tool, you agree that you are solely responsible for complying with all applicable local, national, and international laws and regulations. This software is provided **"AS IS"**, without warranty of any kind, express or implied.
+- **User Responsibility:** By downloading, running, or modifying this
