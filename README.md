@@ -601,6 +601,8 @@ See [LICENSE](LICENSE) for additional information.
 
 **ALPHA-BET**
 
+Exploit Developer | Infrastructure Penetration Tester
+
 - GitHub: https://github.com/alpha-bet-404
 - Repository: https://github.com/alpha-bet-404/BLINDWIRE
 
