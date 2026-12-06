@@ -10,29 +10,13 @@ def CheckTorService():
 
 	if not shutil.which("tor"):
 		print(Fore.RED + '[x] Tor Is Not Installed')
-		print(Fore.YELLOW + '[^] Trying To Install')
-		status = os.system('apt install tor -y')
-
-		if status == 0:
-			os.system('clear')
-			os.execv(sys.executable, [sys.executable] + sys.argv)
-		else:
-			print(Fore.RED + '[x] Installation Failed')
-			print(Fore.YELLOW + '[!] Try Installing It Manually Using The Command { sudo apt install tor -y }')
-			sys.exit()
+		print(Fore.YELLOW + '[!] Install It Using The Command { sudo apt install tor -y }')
+		sys.exit()
 
 	elif not shutil.which("torsocks"):
 		print(Fore.RED + '[x] torsocks Is Not Installed')
-		print(Fore.YELLOW + '[^] Trying To Install')
-		status = os.system('apt install torsocks -y')
-
-		if status == 0:
-			os.system('clear')
-			os.execv(sys.executable, [sys.executable] + sys.argv)
-		else:
-			print(Fore.RED + '[x] Installation Failed')
-			print(Fore.YELLOW + '[!] Try Installing It Manually Using The Command { sudo apt install torsocks -y }')
-			sys.exit()
+		print(Fore.YELLOW + '[!] Install It Using The Command { sudo apt install torsocks -y }')
+		sys.exit()
 			
 	else:
 		check = subprocess.run(["service", "tor", "status"], capture_output=True)
@@ -61,16 +45,19 @@ def GeneratingOnionURL():
 
 	if service_dir not in content:
 		print(Fore.YELLOW + '[^] Configure "torrc" File')
+
 		with open(torrc_path, "a") as f:
 			f.write(config_block)
+
 		print(Fore.GREEN + '[*] Configuration Complete')
 
 		print(Fore.YELLOW + '[^] Trying To Restart Tor')
-		RestartTorStatus = subprocess.run(["service", "tor", "restart"], capture_output=True)
-		if RestartTorStatus.returncode == 0:
-			print(Fore.GREEN + '[*] Tor Has Been Successfully Restarted')
-		else:
-			print(Fore.RED + '[x] Tor Failed To Start')
+	RestartTorStatus = subprocess.run(["service", "tor", "restart"], capture_output=True)
+
+	if RestartTorStatus.returncode == 0:
+		print(Fore.GREEN + '[*] Tor Has Been Successfully Restarted')
+	else:
+		print(Fore.RED + '[x] Tor Failed To Start')
 
 
 def GetOnionLink():
@@ -89,5 +76,6 @@ def GetOnionLink():
 		time.sleep(1)
 
 	print(Fore.RED + "[x] Failed To Retrieve Onion Token")
+
 
 
