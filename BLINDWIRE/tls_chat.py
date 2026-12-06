@@ -2,11 +2,51 @@ import os
 import sys
 import time
 import subprocess
+import re
+import shutil
+import select
+import tempfile
+import threading
 from colorama import Fore
 from tor_manager import CheckTorService, GeneratingOnionURL, GetOnionLink
 
 
-def Handlinginput(Input, InputCheck):
+def CleanText(Text):
+	return re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', '', Text).strip()
+
+
+def ShowMessage(line):
+	text = CleanText(line)
+	if text:
+		print(Fore.CYAN + text)
+
+
+def ShowBanner(UserName):
+	print(Fore.MAGENTA + '=' * 50)
+	print(Fore.MAGENTA + f'  BLINDWIRE Chat  |  You are: {UserName}')
+	print(Fore.MAGENTA + '=' * 50)
+	print(Fore.YELLOW + '  Type a message and press Enter\n')
+
+
+def SendInput(Process, UserName):
+	while Process.poll() is None:
+		if select.select([sys.stdin], [], [], 0.5)[0]:
+			line = sys.stdin.readline()
+			if not line:
+				return
+			text = CleanText(line)
+			if not text:
+				continue
+			Message = f'{UserName}: {text}'
+			try:
+				Process.stdin.write(Message + '\n')
+				Process.stdin.flush()
+			except BrokenPipeError:
+				return
+			print('\033[F\033[K' + Fore.GREEN + Message)
+
+
+def Handlinginput(Input, InputCheck, UserName):
 	if Input == 1:
 		while True:
 			QuestionForOnionUrl = input(Fore.MAGENTA + '[?] Do you want to regenerate the Onion token? (y/n) >> ').strip()
@@ -20,20 +60,24 @@ def Handlinginput(Input, InputCheck):
 				print(Fore.YELLOW + '[!] Please enter y or n')
 				continue
 			
-		os.system('rm -rf /tmp/key.pem /tmp/cert.pem')
+		TempDir = tempfile.mkdtemp(prefix='blindwire-')
+		key_path = os.path.join(TempDir, 'key.pem')
+		cert_path = os.path.join(TempDir, 'cert.pem')
 
-		cert_cmd = subprocess.run(["openssl","req","-x509","-newkey","rsa:4096","-keyout","/tmp/key.pem","-out","/tmp/cert.pem","-sha256","-days","3650","-nodes","-subj","/C=XX/ST=null/L=null/O=null/OU=null/CN=null"], capture_output=True)
-		fp_cmd = subprocess.run(["openssl", "x509", "-in", "/tmp/cert.pem", "-noout", "-fingerprint", "-sha256"],capture_output=True,text=True)
-		server_fp = fp_cmd.stdout.split("=")[1].strip()
+		cert_cmd = subprocess.run(["openssl","req","-x509","-newkey","rsa:4096","-keyout",key_path,"-out",cert_path,"-sha256","-days","7","-nodes","-subj","/C=XX/ST=null/L=null/O=null/OU=null/CN=null"], capture_output=True)
 
 		if cert_cmd.returncode != 0:
 			print(Fore.RED + "[x] Failed To Generate SSL Certificate")
+			shutil.rmtree(TempDir)
 			return
+		fp_cmd = subprocess.run(["openssl", "x509", "-in", cert_path, "-noout", "-fingerprint", "-sha256"],capture_output=True,text=True)
+		server_fp = fp_cmd.stdout.split("=")[1].strip()
 		os.system("clear")
 		print(Fore.YELLOW + "[^] Starting Local TLS Server on 127.0.0.1:8080")
 
-		ServerStatus = subprocess.Popen(["openssl","s_server","-cert","/tmp/cert.pem","-key","/tmp/key.pem","-accept","127.0.0.1:8080","-quiet"], stderr=subprocess.DEVNULL)
+		ServerStatus = subprocess.Popen(["stdbuf","-oL","openssl","s_server","-cert",cert_path,"-key",key_path,"-accept","127.0.0.1:8080","-quiet"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace")
 		time.sleep(1)
+		shutil.rmtree(TempDir)
 		if ServerStatus.poll() is not None:
 			print(Fore.RED + "[x] Local Server Failed To Start (Port 8080 may be in use)")
 			print(Fore.YELLOW + "[!] Try to identify the service running on port 8080 and disable it")
@@ -51,8 +95,11 @@ def Handlinginput(Input, InputCheck):
 			print(Fore.MAGENTA + f"[*] Certificate SHA-256 Fingerprint: {server_fp}")
 			print(Fore.GREEN + f"[*] Server is listening on 127.0.0.1:8080 -> {Onion_Token}:443")
 			print(Fore.YELLOW + "[!] Press Ctrl+C to stop the server and exit")
-			print('\n')
+			ShowBanner(UserName)
 			try:
+				threading.Thread(target=SendInput, args=(ServerStatus, UserName), daemon=True).start()
+				for line in ServerStatus.stdout:
+					ShowMessage(line)
 				ServerStatus.wait()
 			except KeyboardInterrupt:
 				print(Fore.YELLOW + "\n[^] Stopping server...")
@@ -69,6 +116,11 @@ def Handlinginput(Input, InputCheck):
 					print(Fore.YELLOW + '[!] Try Stoping It Manually Using The Command { sudo service tor stop }')
 					sys.exit()
 
+		else:
+			print(Fore.YELLOW + "[^] Stopping Local TLS Server...")
+			ServerStatus.terminate()
+			ServerStatus.wait()
+
 	elif Input == 2:
 		os.system("clear")
 		CheckTorService()
@@ -82,8 +134,8 @@ def Handlinginput(Input, InputCheck):
 
 			if InputCheck(TakeOnionToken):
 				continue
-			elif not TakeOnionToken.endswith(".onion"):
-				print(Fore.YELLOW + "[x] Invalid .onion address")
+			elif not re.fullmatch(r"[a-z2-7]{56}\.onion", TakeOnionToken, re.IGNORECASE):
+				print(Fore.YELLOW + "[x] Invalid .onion address (v3 address expected)")
 				continue
 
 			expected_fp = None
@@ -97,6 +149,7 @@ def Handlinginput(Input, InputCheck):
 						continue
 					break
 				elif QuestionForOnionCert in ('n', 'no'):
+					print(Fore.RED + '[!] Verification Skipped, The Server Identity Is Not Authenticated')
 					break
 				else:
 					print(Fore.YELLOW + '[!] Please enter y or n')
@@ -106,7 +159,7 @@ def Handlinginput(Input, InputCheck):
 			print(Fore.YELLOW + "[!] Please Wait")
 
 			if expected_fp:
-				ClientStatus = subprocess.Popen(["torsocks","stdbuf","-oL","openssl","s_client","-connect",f"{TakeOnionToken}:443","-ign_eof"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+				ClientStatus = subprocess.Popen(["torsocks","stdbuf","-oL","openssl","s_client","-connect",f"{TakeOnionToken}:443","-ign_eof"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace")
 
 
 				cert = ""
@@ -139,15 +192,16 @@ def Handlinginput(Input, InputCheck):
 					sys.exit()
 				print(Fore.GREEN + "[*] Fingerprint verified successfully!")
 			else:
-				ClientStatus = subprocess.Popen(["torsocks","openssl","s_client","-connect",f"{TakeOnionToken}:443",'-quiet'], stderr=subprocess.DEVNULL)
+				ClientStatus = subprocess.Popen(["torsocks","stdbuf","-oL","openssl","s_client","-connect",f"{TakeOnionToken}:443",'-quiet'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace")
 
 			time.sleep(5)
 
 			if ClientStatus.poll() is None:
 				print(Fore.GREEN + "[*] Connected To Server Over Tor + TLS")
 				print(Fore.YELLOW + "[!] Press Ctrl+C to stop the connection and exit")
-				print('\n')
+				ShowBanner(UserName)
 				try:
+					threading.Thread(target=SendInput, args=(ClientStatus, UserName), daemon=True).start()
 					if expected_fp:
 						hide = False
 						for line in ClientStatus.stdout:
@@ -159,7 +213,10 @@ def Handlinginput(Input, InputCheck):
 							if line.strip() == "---":
 								continue
 							if not hide:
-								print(line, end="")
+								ShowMessage(line)
+					else:
+						for line in ClientStatus.stdout:
+							ShowMessage(line)
 					ClientStatus.wait()
 
 				except KeyboardInterrupt:
@@ -187,4 +244,6 @@ def Handlinginput(Input, InputCheck):
 		os.system('clear')
 		print(Fore.RED + '[x] Incorrect Number')
 		return True
+
+
 
