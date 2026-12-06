@@ -601,8 +601,6 @@ See [LICENSE](LICENSE) for additional information.
 
 **ALPHA-BET**
 
-Cybersecurity | Network Security | Python Development | Infrastructure Security
-
 - GitHub: https://github.com/alpha-bet-404
 - Repository: https://github.com/alpha-bet-404/BLINDWIRE
 
