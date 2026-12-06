@@ -75,36 +75,6 @@ The project demonstrates practical applications of network security, applied cry
 | Terminal Interface | Colorama |
 | Operating System Integration | Linux service management |
 
----
-
-
-## Live Demonstrations
-
-### Server Demo
-
-<p align="center">
-  <img src="https://github.com/alpha-bet-404/BLINDWIRE/blob/main/Demo/ServerDemo.gif?raw=true" alt="BLINDWIRE Server Demo" width="900"/>
-</p>
-
-<p align="center">
-  <i>Server initialization, Tor v3 Onion Service configuration, RSA certificate generation, and SHA-256 fingerprint display.</i>
-</p>
-
----
-
-### Client Demo
-
-<p align="center">
-  <img src="https://github.com/alpha-bet-404/BLINDWIRE/blob/main/Demo/ClientDemo.gif?raw=true" alt="BLINDWIRE Client Demo" width="900"/>
-</p>
-
-<p align="center">
-  <i>Client connection, remote certificate retrieval, SHA-256 fingerprint verification, and encrypted communication.</i>
-</p>
-
----
-
-
 ## Demonstrations
 
 ### 01. Server Initialization
