@@ -2,20 +2,16 @@
 
 import os
 import sys
-from tls_chat import Handlinginput
 
 try:
 	from colorama import Fore,init
 
 except ModuleNotFoundError:
-	print('[!] colorama Library Not Installed, Trying To Install ')
-	status = os.system(f'"{sys.executable}" -m pip install colorama')
-	if status == 0:
-		os.system("clear")
-		os.execv(sys.executable, [sys.executable] + sys.argv)
-	else:
-		print('[x] Installation Failed. Try Installing It Manually Using The Command { pip install colorama }')
-		sys.exit()
+	print('[x] colorama Library Not Installed')
+	print('[!] Install It Using The Command { pip install -r requirements.txt }')
+	sys.exit()
+
+from tls_chat import Handlinginput
 
 init(autoreset=True)
 
@@ -45,6 +41,20 @@ def InputCheck(Input):
 
 while True:
 	try:
+		UserName = input(Fore.RED + 'Enter your username >> ').strip()
+	except (KeyboardInterrupt , EOFError):
+		os.system('clear')
+		print(Fore.RED + "\n[!] type 'exit' to exit" + Fore.WHITE)
+		continue
+	if InputCheck(UserName): continue
+	if len(UserName) <= 20 and UserName.isprintable() and ':' not in UserName:
+		break
+	print(Fore.YELLOW + '[!] Username must be 20 characters or less and cannot contain ":"')
+
+os.system('clear')
+
+while True:
+	try:
 		print(Fore.GREEN + 'Choices: ')
 		print(Fore.BLUE + '[1] Open Server')
 		print(Fore.BLUE + '[2] Connect To Server')
@@ -52,19 +62,21 @@ while True:
 		try:
 			if InputCheck(Choice): continue
 			Choice = int(Choice.strip())
-			if Handlinginput(Choice, InputCheck): continue
+			if Handlinginput(Choice, InputCheck, UserName): continue
 			os.system('clear')
 
 		except SystemExit: 
 			raise
 
-		except:
+		except ValueError:
 			os.system('clear')
 			print(Fore.YELLOW + '[!] Please enter a number' + Fore.WHITE)
 	except (KeyboardInterrupt , EOFError):
 		os.system('clear')
 		print(Fore.RED + "\n[!] type 'exit' to exit" + Fore.WHITE)
 		continue
+
+
 
 
 
